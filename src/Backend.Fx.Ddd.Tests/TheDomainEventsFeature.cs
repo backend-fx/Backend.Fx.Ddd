@@ -2,6 +2,7 @@ using System.Reflection;
 using Backend.Fx.Ddd.Events;
 using Backend.Fx.Ddd.Feature;
 using Backend.Fx.Execution;
+using Backend.Fx.Execution.Features;
 using Backend.Fx.Execution.SimpleInjector;
 using Backend.Fx.Logging;
 using FakeItEasy;
@@ -17,7 +18,7 @@ public class TheDomainEventsFeature : IAsyncLifetime
 
     public TheDomainEventsFeature()
     {
-        _app = new TestApplication(GetType().Assembly);
+        _app = new TestApplication();
         _app.AddFeature(new DomainEventsFeature());
     }
 
@@ -296,6 +297,7 @@ public class TheDomainEventsFeature : IAsyncLifetime
         public static readonly IDomainEventHandler<TestEvent2> Fake2 = A.Fake<
             IDomainEventHandler<TestEvent2>
         >();
+
         public static readonly IDomainEventHandler<TestEvent3> Fake3 = A.Fake<
             IDomainEventHandler<TestEvent3>
         >();
@@ -336,12 +338,23 @@ public class TheDomainEventsFeature : IAsyncLifetime
         }
     }
 
-    private class TestApplication(params Assembly[] assemblies)
-        : BackendFxApplication(
-            new SimpleInjectorCompositionRoot(),
-            new DebugExceptionLogger(),
-            assemblies
-        );
+    private sealed class TestApplication : BackendFxApplication
+    {
+        public TestApplication() : base(new SimpleInjectorCompositionRoot(),
+            new DebugExceptionLogger())
+        {
+            AddFeature(new TestFeature());
+        }
+
+        private class TestFeature : IFeature
+        {
+            public void Enable(IBackendFxApplication application)
+            {
+            }
+
+            public IEnumerable<Assembly> Assemblies => [GetType().Assembly];
+        }
+    }
 
     public ValueTask DisposeAsync()
     {

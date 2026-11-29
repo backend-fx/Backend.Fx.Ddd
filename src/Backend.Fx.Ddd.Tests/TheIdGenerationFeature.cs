@@ -1,6 +1,7 @@
 using System.Reflection;
 using Backend.Fx.Ddd.Feature;
 using Backend.Fx.Execution;
+using Backend.Fx.Execution.Features;
 using Backend.Fx.Execution.SimpleInjector;
 using Backend.Fx.Logging;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +15,7 @@ public class TheIdGenerationFeature : IAsyncLifetime
 
     public TheIdGenerationFeature()
     {
-        _app = new TestApplication(GetType().Assembly);
+        _app = new TestApplication();
         _app.AddFeature(new IdGenerationFeature());
     }
 
@@ -57,12 +58,23 @@ public class TheIdGenerationFeature : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private class TestApplication(params Assembly[] assemblies)
-        : BackendFxApplication(
-            new SimpleInjectorCompositionRoot(),
-            new DebugExceptionLogger(),
-            assemblies
-        );
+    private sealed class TestApplication : BackendFxApplication
+    {
+        public TestApplication() : base(new SimpleInjectorCompositionRoot(),
+            new DebugExceptionLogger())
+        {
+            AddFeature(new TestFeature());
+        }
+
+        private class TestFeature : IFeature
+        {
+            public void Enable(IBackendFxApplication application)
+            {
+            }
+
+            public IEnumerable<Assembly> Assemblies => [GetType().Assembly];
+        }
+    }
 
     public class ThatId(Guid value) : GuidId<ThatId>(value);
 
